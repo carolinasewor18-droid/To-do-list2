@@ -1,0 +1,35 @@
+{% extends 'task/base.html' %}
+{% block title %}Delete Account{% endblock %}
+{% block content %}
+<h1>🗑️ Delete Account</h1>
+
+<div style="max-width: 600px; margin: 30px auto;">
+    <div style="background: #ffe6e6; border-left: 5px solid #e74c3c; border-radius: 10px; padding: 30px; margin-bottom: 30px;">
+        <h2 style="color: #c0392b; margin-bottom: 20px;">Are you absolutely sure?</h2>
+        <p style="color: #e74c3c; margin-bottom: 15px; font-size: 16px;">
+            This action <strong>cannot be undone</strong>. This will permanently delete your account and remove all your data from our servers.
+        </p>
+        <ul style="color: #e74c3c; margin-left: 20px;">
+            <li>All your tasks will be permanently deleted</li>
+            <li>All your categories will be removed</li>
+            <li>Your profile information will be erased</li>
+            <li>You will lose access to your account immediately</li>
+        </ul>
+    </div>
+    
+    <div style="background: white; border: 1px solid #ddd; border-radius: 10px; padding: 30px;">
+        <h3 style="margin-bottom: 20px;">Please confirm deletion</h3>
+        <p style="color: #666; margin-bottom: 20px;">
+            To confirm, your account <strong>{{ user.username }}</strong> and all associated data will be deleted.
+        </p>
+        
+        <form method="POST">
+            {% csrf_token %}
+            <div style="display: flex; gap: 15px;">
+                <button type="submit" class="btn btn-danger">Yes, Delete My Account</button>
+                <a href="{% url 'accounts:profile' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

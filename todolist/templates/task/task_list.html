@@ -1,41 +1,103 @@
 {% extends 'task/base.html' %}
-
 {% block title %}My Tasks{% endblock %}
-
 {% block content %}
-  <h1>My To-Do List</h1>
+<h1>📋 My Tasks</h1>
 
-  <div style="margin-bottom: 20px;">
-    <a href="{% url 'add_task' %}" class="btn">+ Add New Task</a>
-  </div>
+<div style="background: white; border: 1px solid #ddd; border-radius: 10px; padding: 20px; margin-bottom: 20px;">
+    <form method="GET" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+        <input type="text" name="search" class="form-input" placeholder="🔍 Search tasks..." value="{{ search_query }}">
+        
+        <select name="status" class="form-input" onchange="this.form.submit()">
+            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Tasks</option>
+            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+            <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+            <option value="overdue" {% if status_filter == 'overdue' %}selected{% endif %}>Overdue</option>
+        </select>
+        
+        <select name="category" class="form-input" onchange="this.form.submit()">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if category_filter == cat.id|stringformat:"s" %}selected{% endif %}>
+                {{ cat.name }}
+            </option>
+            {% endfor %}
+        </select>
+        
+        <select name="priority" class="form-input" onchange="this.form.submit()">
+            <option value="">All Priorities</option>
+            <option value="high" {% if priority_filter == 'high' %}selected{% endif %}>High</option>
+            <option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>Medium</option>
+            <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>Low</option>
+        </select>
+        
+        <button type="submit" class="btn">Filter</button>
+        <a href="{% url 'task_list' %}" class="btn btn-secondary">Clear</a>
+    </form>
+</div>
 
-  {% if tasks %}
-    <div style="margin-top: 20px;">
-      {% for task in tasks %}
-        <div style="border: 1px solid #ddd; padding: 15px; margin-bottom: 10px; border-radius: 5px; {% if task.completed %}background: #d4edda;{% endif %}">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <div style="flex: 1;">
-              <h3 style="{% if task.completed %}text-decoration: line-through; color: #888;{% endif %}">
-                {{ task.title }}
-              </h3>
-              {% if task.description %}
-                <p style="color: #666; margin-top: 5px;">{{ task.description }}</p>
-              {% endif %}
-              <small style="color: #999;">Created: {{ task.created_at|date:"M d, Y H:i" }}</small>
-            </div>
-            <div style="display: flex; gap: 10px;">
-              <a href="{% url 'complete_task' task.id %}" class="btn {% if task.completed %}btn-success{% else %}btn{% endif %}">
-                {% if task.completed %}✓ Done{% else %}Mark Complete{% endif %}
-              </a>
-              <a href="{% url 'delete_task' task.id %}" class="btn btn-danger">Delete</a>
-            </div>
-          </div>
-        </div>
-      {% endfor %}
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px;">
+    <div style="background: #667eea; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+        <div style="font-size: 12px; opacity: 0.9;">Total</div>
+        <div style="font-size: 24px; font-weight: bold;">{{ total_tasks }}</div>
     </div>
-  {% else %}
-    <p style="text-align: center; color: #999; padding: 40px 0;">
-      No tasks yet! Click "Add New Task" to get started.
-    </p>
-  {% endif %}
+    <div style="background: #4facfe; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+        <div style="font-size: 12px; opacity: 0.9;">Completed</div>
+        <div style="font-size: 24px; font-weight: bold;">{{ completed_tasks }}</div>
+    </div>
+    <div style="background: #43e97b; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+        <div style="font-size: 12px; opacity: 0.9;">Active</div>
+        <div style="font-size: 24px; font-weight: bold;">{{ active_tasks }}</div>
+    </div>
+    <div style="background: #fa709a; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+        <div style="font-size: 12px; opacity: 0.9;">Overdue</div>
+        <div style="font-size: 24px; font-weight: bold;">{{ overdue_tasks }}</div>
+    </div>
+</div>
+
+{% if tasks %}
+    {% for task in tasks %}
+    <div style="background: white; border: 1px solid #ddd; border-radius: 10px; padding: 20px; margin-bottom: 15px; {% if task.is_overdue %}border-left: 5px solid #e74c3c;{% endif %}">
+        <div style="display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 15px;">
+            <div style="flex: 1; min-width: 200px;">
+                <h3 style="margin-bottom: 10px; {% if task.completed %}text-decoration: line-through; color: #999;{% endif %}">
+                    {{ task.title }}
+                </h3>
+                {% if task.description %}
+                <p style="color: #666; margin-bottom: 10px;">{{ task.description }}</p>
+                {% endif %}
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                    <span class="badge badge-{{ task.priority }}">{{ task.priority }}</span>
+                    {% if task.category %}
+                    <span style="padding: 4px 12px; border-radius: 12px; font-size: 12px; background: {{ task.category.color }}20; color: {{ task.category.color }};">
+                        {{ task.category.name }}
+                    </span>
+                    {% endif %}
+                    {% if task.due_date %}
+                    <span style="font-size: 12px; color: #666;">
+                        📅 {{ task.due_date|date:"M d, Y" }}
+                    </span>
+                    {% endif %}
+                    {% if task.is_overdue %}
+                    <span class="badge badge-overdue">Overdue</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <a href="{% url 'complete_task' task.id %}" class="btn btn-success" style="padding: 8px 16px; font-size: 14px;">
+                    {% if task.completed %}↩️ Undo{% else %}✓ Complete{% endif %}
+                </a>
+                <a href="{% url 'edit_task' task.id %}" class="btn" style="padding: 8px 16px; font-size: 14px;">✏️ Edit</a>
+                <a href="{% url 'delete_task' task.id %}" class="btn btn-danger" style="padding: 8px 16px; font-size: 14px;">🗑️ Delete</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <div style="background: white; border: 1px solid #ddd; border-radius: 10px; padding: 60px; text-align: center;">
+        <div style="font-size: 64px; margin-bottom: 20px;">📋</div>
+        <h2 style="color: #666; margin-bottom: 10px;">No tasks found</h2>
+        <p style="color: #999; margin-bottom: 20px;">Start by creating your first task!</p>
+        <a href="{% url 'add_task' %}" class="btn">➕ Add New Task</a>
+    </div>
+{% endif %}
 {% endblock %}
